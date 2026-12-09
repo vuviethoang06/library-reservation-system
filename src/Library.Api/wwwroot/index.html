@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thư viện &amp; đặt mượn sách</title>
+<style>
+  :root { --side:#0b6b2e; --side-hover:#0f8a3c; --bg:#f3f5f4; --card:#fff; --text:#1f2937; --muted:#6b7280; --line:#e5e7eb; --primary:#2563eb; --ok:#15803d; --okbg:#dcfce7; --bad:#b91c1c; --badbg:#fee2e2; --warn:#b45309; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); display:flex; min-height:100vh; }
+  aside { width:230px; background:var(--side); color:#fff; display:flex; flex-direction:column; position:fixed; top:0; bottom:0; left:0; }
+  .brand { padding:18px 16px; border-bottom:1px solid rgba(255,255,255,.15); }
+  .brand b { font-size:18px; display:block; } .brand small { opacity:.8; font-size:12px; }
+  nav { flex:1; padding:10px 8px; overflow-y:auto; }
+  nav h4 { margin:14px 10px 6px; font-size:11px; letter-spacing:.06em; opacity:.7; font-weight:600; }
+  nav a { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; color:#fff; text-decoration:none; font-size:14px; margin-bottom:2px; }
+  nav a:hover { background:var(--side-hover); }
+  nav a.active { background:var(--primary); }
+  .me { padding:12px 14px; border-top:1px solid rgba(255,255,255,.15); display:flex; gap:10px; align-items:center; }
+  .avatar { width:36px; height:36px; border-radius:50%; background:var(--primary); display:grid; place-items:center; font-weight:700; flex:none; }
+  .me select { width:100%; background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.3); border-radius:6px; padding:5px; font-size:13px; }
+  .me select option { color:#000; }
+  .me small { opacity:.75; font-size:11px; display:block; margin-bottom:3px; }
+  main { margin-left:230px; flex:1; padding:24px 32px; min-width:0; }
+  h1 { margin:0 0 2px; font-size:24px; } .sub { color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; }
+  input[type=search] { width:100%; padding:11px 14px; border:1px solid var(--line); border-radius:8px; font:inherit; margin-bottom:16px; background:var(--card); color:var(--text); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:14px 16px; background:var(--card); display:flex; flex-direction:column; gap:4px; }
+  .card h3 { margin:0; font-size:16px; } .card .top { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .isbn { color:var(--muted); font-size:12px; } .line { font-size:13px; } .line b { font-weight:600; }
+  .desc { border-top:1px solid var(--line); margin-top:8px; padding-top:8px; font-size:13px; }
+  .tag { font-size:12px; font-weight:600; padding:3px 10px; border-radius:6px; white-space:nowrap; }
+  .tag.ok { background:var(--okbg); color:var(--ok); } .tag.none { background:var(--badbg); color:var(--bad); }
+  .actions { margin-top:10px; display:flex; gap:8px; }
+  button { padding:7px 14px; border:0; border-radius:6px; background:var(--primary); color:#fff; cursor:pointer; font:inherit; font-size:13px; }
+  button.secondary { background:transparent; color:var(--primary); border:1px solid var(--primary); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:13px; } .wrap { overflow-x:auto; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid currentColor; }
+  .Pending { color:var(--warn); } .Reserved { color:var(--primary); } .Rejected { color:var(--bad); } .Borrowed { color:var(--ok); } .Returned { color:var(--muted); }
+  .muted { color:var(--muted); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; margin-top:14px; }
+  .stat { border:1px solid var(--line); border-radius:8px; padding:12px; text-align:center; } .stat b { font-size:22px; display:block; }
+  #login { position:fixed; inset:0; background:var(--bg); display:none; place-items:center; z-index:20; padding:16px; }
+  #loginForm { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:28px; width:100%; max-width:380px; display:flex; flex-direction:column; gap:12px; }
+  #loginForm h2 { margin:0 0 4px; } #loginForm input { padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:var(--card); color:var(--text); }
+  #loginForm button { padding:10px; font-size:15px; } #loginError { color:var(--bad); font-size:13px; min-height:18px; } .hint { color:var(--muted); font-size:12px; line-height:1.5; }
+  .me small { display:block; opacity:.75; font-size:11px; } .me b { font-size:14px; display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #toast { position:fixed; right:16px; bottom:16px; background:#111827; color:#fff; padding:10px 16px; border-radius:8px; max-width:360px; font-size:14px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:9; }
+  #toast.show { opacity:1; }
+  @media (max-width:760px) { aside { position:static; width:100%; } body { flex-direction:column; } main { margin-left:0; padding:16px; } }
+  @media (prefers-color-scheme:dark) { :root { --bg:#111827; --card:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --line:#374151; --okbg:#14532d; --badbg:#7f1d1d; } }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand"><b>📚 Library</b><small>Thư viện &amp; đặt mượn phân tán</small></div>
+  <nav>
+    <h4>QUẢN LÝ</h4>
+    <a href="#account" data-view="account">👤 Tài khoản của tôi</a>
+    <h4>DÀNH CHO ĐỘC GIẢ</h4>
+    <a href="#books" data-view="books">📖 Xem sách</a>
+    <a href="#reservations" data-view="reservations">📌 Yêu cầu đặt mượn</a>
+    <a href="#borrowed" data-view="borrowed">📕 Sách đang mượn</a>
+    <a href="#" id="logout">🚪 Đăng xuất</a>
+  </nav>
+  <div class="me">
+    <div class="avatar" id="avatar">?</div>
+    <div style="flex:1;min-width:0"><b id="uname"></b><small id="uemail"></small></div>
+  </div>
+</aside>
+
+<main>
+  <h1 id="title"></h1><div class="sub" id="subtitle"></div>
+  <div id="view"></div>
+</main>
+<div id="login">
+  <form id="loginForm">
+    <h2>📚 Đăng nhập thư viện</h2>
+    <input id="email" type="email" placeholder="Email" value="an.nguyen@example.com" required>
+    <input id="password" type="password" placeholder="Mật khẩu" required>
+    <div id="loginError"></div>
+    <button type="submit">Đăng nhập</button>
+  </form>
+</div>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const VIEWS = {
+  books:        ['Xem sách', 'Tra cứu sách và xem số bản còn lại'],
+  reservations: ['Yêu cầu đặt mượn', 'Theo dõi trạng thái xử lý các yêu cầu của bạn (tự làm mới mỗi 3 giây)'],
+  borrowed:     ['Sách đang mượn', 'Sách đã được giữ (Reserved) hoặc đang mượn (Borrowed)'],
+  account:      ['Tài khoản của tôi', 'Thông tin người dùng và thống kê yêu cầu']
+};
+let users = [], user = null, view = 'books', search = '', expanded = {};
+
+function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 3500); }
+async function api(method, url, body) {
+  const res = await fetch(url, { method, headers: { 'Content-Type':'application/json', 'X-Correlation-ID': crypto.randomUUID().replaceAll('-','') }, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401 && url !== '/auth/login') { showLogin(); throw new Error('Vui lòng đăng nhập'); }
+  let data = null; try { data = await res.json(); } catch {}
+  if (!res.ok) throw new Error((data && data.error) || `Lỗi ${res.status}`);
+  return data;
+}
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  kids.flat().forEach(k => e.append(k)); return e;
+}
+const btn = (label, fn, secondary) => el('button', { textContent: label, onclick: fn, className: secondary ? 'secondary' : '' });
+const line = (k, v) => { const d = el('div', { className:'line' }); d.append(el('b', { textContent: k + ': ' }), document.createTextNode(v)); return d; };
+
+// ---------- Xem sách ----------
+async function renderBooks(root) {
+  const input = el('input', { type:'search', placeholder:'🔎 Tìm theo tên sách hoặc tác giả...', value: search });
+  const grid = el('div', { className:'grid' });
+  input.oninput = () => { search = input.value; clearTimeout(input.h); input.h = setTimeout(() => loadGrid(grid), 250); };
+  root.append(el('div', { className:'panel' }, input, grid));
+  await loadGrid(grid);
+}
+async function loadGrid(grid) {
+  const books = await api('GET', '/books' + (search.trim() ? '?search=' + encodeURIComponent(search.trim()) : ''));
+  grid.replaceChildren();
+  if (!books.length) grid.append(el('div', { className:'muted', textContent:'Không tìm thấy sách' }));
+  for (const b of books) {
+    const ok = b.availableCopies > 0;
+    const card = el('div', { className:'card' },
+      el('div', { className:'top' }, el('h3', { textContent: b.title }),
+        el('span', { className:'tag ' + (ok ? 'ok' : 'none'), textContent: ok ? `Còn ${b.availableCopies} bản` : 'Hết sách' })),
+      el('div', { className:'isbn', textContent: `ID ${b.id} · ISBN ${b.isbn}` }),
+      line('Tác giả', b.author), line('Số bản', `${b.availableCopies} khả dụng / ${b.totalCopies} tổng`));
+    const detail = el('div');
+    if (expanded[b.id]) await fillDetail(detail, b.id);
+    const actions = el('div', { className:'actions' },
+      btn('Đặt mượn', () => reserve(b)),
+      btn(expanded[b.id] ? 'Ẩn chi tiết' : 'Chi tiết', async () => { expanded[b.id] = !expanded[b.id]; await loadGrid(grid); }, true));
+    card.append(actions, detail); grid.append(card);
+  }
+}
+async function fillDetail(box, id) {
+  const d = await api('GET', `/books/${id}`);
+  box.className = 'desc';
+  box.append(line('Mô tả', d.description || '—'));
+  d.copies.forEach(c => box.append(el('div', { className:'line muted', textContent:`• ${c.barcode}: ${c.status}` })));
+}
+async function reserve(book) {
+  try {
+    const r = await api('POST', '/reservations', { userId: user.id, bookId: book.id });
+    toast(`Đã gửi yêu cầu đặt "${book.title}" (Pending). Đang chờ Worker xử lý...`);
+    render();
+    for (let i = 0; i < 20; i++) {
+      await new Promise(res => setTimeout(res, 1000));
+      const s = await api('GET', `/reservations/${r.reservationId}`);
+      if (s.status !== 'Pending') { toast(`Kết quả: ${s.status} - ${s.note}`); break; }
+    }
+  } catch (e) { toast('Lỗi: ' + e.message); }
+  render();
+}
+
+// ---------- Yêu cầu / Đang mượn ----------
+async function renderReservations(root, filter) {
+  let items = await api('GET', `/users/${user.id}/reservations`);
+  if (filter) items = items.filter(filter);
+  const tbody = el('tbody');
+  if (!items.length) tbody.append(el('tr', {}, el('td', { colSpan:5, className:'muted', textContent:'Chưa có dữ liệu' })));
+  items.forEach(r => {
+    const act = el('td');
+    if (r.status === 'Reserved') act.append(btn('Nhận sách', () => transition(r.id, 'borrow'), true));
+    if (r.status === 'Borrowed') act.append(btn('Trả sách', () => transition(r.id, 'return'), true));
+    tbody.append(el('tr', {}, el('td', { textContent: r.bookTitle }),
+      el('td', {}, el('span', { className:'badge ' + r.status, textContent: r.status })),
+      el('td', { textContent: r.note || '' }),
+      el('td', { textContent: new Date(r.updatedAt).toLocaleString('vi-VN') }), act));
+  });
+  const table = el('table', {}, el('thead', {}, el('tr', {}, ...['Sách','Trạng thái','Ghi chú','Cập nhật',''].map(h => el('th', { textContent:h })))), tbody);
+  root.append(el('div', { className:'panel wrap' }, table));
+}
+async function transition(id, action) {
+  try { const r = await api('POST', `/reservations/${id}/${action}`); toast(`${r.bookTitle}: ${r.status}`); }
+  catch (e) { toast('Lỗi: ' + e.message); }
+  render();
+}
+
+// ---------- Tài khoản ----------
+async function renderAccount(root) {
+  const items = await api('GET', `/users/${user.id}/reservations`);
+  const stats = el('div', { className:'stats' });
+  ['Pending','Reserved','Rejected','Borrowed','Returned'].forEach(s =>
+    stats.append(el('div', { className:'stat' }, el('b', { className:s, textContent: items.filter(i => i.status === s).length }), el('span', { className:'muted', textContent:s }))));
+  root.append(el('div', { className:'panel' }, line('Họ tên', user.fullName), line('Email', user.email), line('Mã người dùng', String(user.id)),
+    el('h3', { textContent:'Thống kê yêu cầu' }), stats));
+}
+
+// ---------- Điều hướng ----------
+async function render() {
+  const [t, s] = VIEWS[view]; $('title').textContent = t; $('subtitle').textContent = s;
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('active', a.dataset.view === view));
+  const root = el('div');
+  try {
+    if (view === 'books') await renderBooks(root);
+    else if (view === 'reservations') await renderReservations(root);
+    else if (view === 'borrowed') await renderReservations(root, r => r.status === 'Reserved' || r.status === 'Borrowed');
+    else await renderAccount(root);
+    $('view').replaceChildren(root);
+  } catch (e) { toast('Lỗi: ' + e.message); }
+}
+function route() { if (!user) return; const h = location.hash.slice(1); view = VIEWS[h] ? h : 'books'; render(); }
+window.addEventListener('hashchange', route);
+
+function setUser(u) {
+  user = u;
+  $('avatar').textContent = u.fullName.trim().split(' ').pop()[0];
+  $('uname').textContent = u.fullName; $('uemail').textContent = u.email;
+}
+function showLogin() { user = null; $('login').style.display = 'grid'; $('password').focus(); }
+function enterApp(u) {
+  setUser(u); $('login').style.display = 'none';
+  $('loginError').textContent = ''; $('password').value = ''; route();
+}
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  try { enterApp(await api('POST', '/auth/login', { email: $('email').value, password: $('password').value })); }
+  catch (err) { $('loginError').textContent = err.message; }
+};
+$('logout').onclick = async e => {
+  e.preventDefault();
+  try { await api('POST', '/auth/logout'); } catch {}
+  expanded = {}; showLogin(); toast('Đã đăng xuất');
+};
+setInterval(() => { if (user && view !== 'books' && !document.hidden) render(); }, 3000);
+(async () => { try { enterApp(await api('GET', '/auth/me')); } catch { showLogin(); } })();
+</script>
+</body>
+</html>
